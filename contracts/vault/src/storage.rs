@@ -14,9 +14,19 @@
 //! sketch put it in temporary storage) because temporary entries have a
 //! Mainnet maximum TTL of 17,280 ledgers (~1 day), which is shorter than the
 //! 72-hour sweep timelock (`SWEEP_TIMELOCK_SECS`). A request stored in
-//! temporary storage would expire before it could be executed. `PendingAdmin`
-//! is persistent for the same reason: a two-step admin handover must survive a
-//! ledger jump between `transfer_admin` and `accept_admin`.
+//! temporary storage would expire before it could be executed.
+//!
+//! # TTL and Request Lifecycle
+//!
+//! Each write to a persistent entry (including `set_sweep_request` and
+//! `bump_persistent` calls) extends its TTL to `PERSISTENT_TTL_LEDGERS =
+//! 535_680` ledgers (~31 days at 5-second block time). A pending sweep request
+//! that is never touched (not executed, re-requested, or cancelled) will
+//! naturally expire from storage after ~31 days. This provides automatic garbage
+//! collection and ensures the vault's storage does not grow unboundedly. See
+//! the `crate::sweep` module documentation for more details on request lifetime
+//! and the reserved-fund constraint that protects contributors' credited
+//! balances and vesting schedules.
 
 use soroban_sdk::{contracttype, Address, Env, Vec};
 

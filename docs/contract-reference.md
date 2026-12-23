@@ -163,15 +163,9 @@ Notes:
 - `credit_claim` verifies the proof against the root **and** tracks
   `CycleClaimedTotal(cycle_id)`: cumulative claims may not exceed
   `total_amount`, so a root whose leaves sum higher than the posted total cannot
-  over-pay.
-- Proof length is capped by `MAX_PROOF_LEN = 32` (`contracts/vault/src/merkle.rs`),
-  exported as `splitstream_vault::merkle::MAX_PROOF_LEN` and re-exported at the
-  crate root for SDK clients to mirror. 32 siblings cover a tree of up to
-  `2^32` (~4 billion) leaves. The check is a cheap `len()` comparison performed
-  in `credit_claim` (and again in `verify_proof`) before any hashing loop: a
-  longer proof returns `InvalidProof` (7) immediately, so a caller cannot burn
-  the invocation budget on hashing an oversized vector. The frozen leaf format
-  and sorted-pair hashing are unchanged.
+  over-pay. Zero-value leaves are supported: a contributor with `amount = 0` can
+  successfully claim, marking the cycle as claimed without crediting any balance.
+  This allows cycles with zero-point contributors to be fully settled.
 - Instance TTL is bumped by every state-changing function: `initialize`,
   `deposit`, `post_cycle_root`, `challenge_and_replace_root`, `credit_claim`,
   `withdraw`, `configure_fixed_shares`, `set_dust_sink`, `distribute_fixed`,
